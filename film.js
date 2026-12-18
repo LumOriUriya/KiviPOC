@@ -182,11 +182,28 @@
 
   // ---------- one rAF loop ----------
   let sy = -1, shownHold = -1, running = false;
+  // ---------- the steam reveal at hold 3: a growing radial mask plus a lifting blur, driven per frame ----------
+  const steamEl = root.querySelector(".stxt.steam"), reduce = matchMedia("(prefers-reduced-motion: reduce)");
+  let steamRaf = 0;
+  function steam(on) {
+    cancelAnimationFrame(steamRaf);
+    const set = (st, sb) => { steamEl.style.setProperty("--st", st + "%"); steamEl.style.setProperty("--sb", sb + "px"); };
+    if (!on) { set(0, 10); return; }
+    if (reduce.matches) { set(180, 0); return; }
+    const t0 = performance.now(), D = 2600;
+    const ease = (x) => 1 - Math.pow(1 - x, 2);
+    (function tick(now) {
+      const x = clamp((now - t0) / D), e = ease(x);
+      set(+(e * 180).toFixed(1), +(10 * (1 - ease(clamp((now - t0) / 2000)))).toFixed(2));
+      if (x < 1) steamRaf = requestAnimationFrame(tick);
+    })(t0);
+  }
   function setHold(k) {
     if (k === shownHold) return;
-    shownHold = k; stage.classList.toggle("moving", k === 0);
+    shownHold = k; stage.classList.toggle("moving", k === 0); if (k) stage.dataset.hold = k;
     stills.forEach((p, i) => p.classList.toggle("on", i + 1 === k));
     texts.forEach((x, i) => x.classList.toggle("on", i + 1 === k));
+    steam(k === 3);
     holdCta.classList.toggle("on", k === 1);
     dotBtns.forEach((b, i) => (i + 1 === k ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
   }

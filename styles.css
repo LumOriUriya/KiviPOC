@@ -110,8 +110,15 @@ select.lang option { color: var(--ivory); background: var(--night); }
   -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); }
 html[dir="rtl"] .veil { background: linear-gradient(to left, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
 .stage.moving .veil { opacity: 0; }
+/* hold 3: the pour and the stones fill the right of the photo, so the text stays on the left in every language (the image never mirrors) */
+@media (min-aspect-ratio: 1/1) {
+  html[dir="rtl"] .stxt[data-k="3"] { inset-inline-start: auto; inset-inline-end: var(--g); }
+  html[dir="rtl"] .stage[data-hold="3"] .veil { inset-inline-start: auto; inset-inline-end: 0; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
+  html[dir="rtl"][data-motion="off"] .seq li:nth-child(3) .seq-t { inset-inline-start: auto; inset-inline-end: max(var(--gut), calc((100vw - var(--max)) / 2)); }
+  html[dir="rtl"][data-motion="off"] .seq li:nth-child(3)::after { inset-inline-start: auto; inset-inline-end: 0; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
+}
 .texts { position: absolute; inset: 0; pointer-events: none; }
-.stxt { position: absolute; inset-inline-start: var(--g); bottom: calc(var(--b) + 78px); width: min(40vw, 640px); opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s; color: var(--ivory); }
+.stxt { position: absolute; inset-inline-start: var(--g); bottom: calc(var(--b) + 78px); width: min(34vw, 580px); opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s; color: var(--ivory); }
 .stxt.on { opacity: 1; transform: none; visibility: visible; transition: opacity .3s var(--ease), transform .3s var(--ease); }
 .stxt .cap { margin-top: 18px; font-size: 17px; line-height: 1.5; max-width: 36ch; color: var(--snow); }
 /* hold 3: the headline arrives through steam, a soft growing radial mask plus a lifting blur, not a fade */
@@ -119,8 +126,8 @@ html[dir="rtl"] .veil { background: linear-gradient(to left, color-mix(in srgb, 
 .stxt.steam { --st: 0%; --sb: 10px; filter: blur(var(--sb));
   -webkit-mask-image: radial-gradient(farthest-side at 14% 78%, #000 calc(var(--st) - 45%), transparent var(--st)), radial-gradient(farthest-side at 58% 30%, #000 calc(var(--st) - 85%), transparent calc(var(--st) - 25%)), radial-gradient(farthest-side at 92% 92%, #000 calc(var(--st) - 105%), transparent calc(var(--st) - 40%));
   mask-image: radial-gradient(farthest-side at 14% 78%, #000 calc(var(--st) - 45%), transparent var(--st)), radial-gradient(farthest-side at 58% 30%, #000 calc(var(--st) - 85%), transparent calc(var(--st) - 25%)), radial-gradient(farthest-side at 92% 92%, #000 calc(var(--st) - 105%), transparent calc(var(--st) - 40%));
-  transition: --st .45s ease-in, --sb .45s ease-in, visibility 0s .45s; }
-.stxt.steam.on { --st: 180%; --sb: 0px; transition: --st 1.9s cubic-bezier(.25, .6, .2, 1), --sb 1.5s cubic-bezier(.25, .6, .2, 1); }
+  transition: visibility 0s .3s; }
+.stxt.steam.on { transition: none; } /* film.js drives --st and --sb frame by frame (Chrome does not repaint a mask from a transitioned custom property) */
 @media (prefers-reduced-motion: reduce) {
   .stxt.steam, .stxt.steam.on { transition: none; filter: none; -webkit-mask-image: none; mask-image: none; }
 }
@@ -258,7 +265,7 @@ html[dir="rtl"] .f select { background-position: left 14px center; }
 .status.ok { color: #BFD8B0; }
 .status.bad { color: #F2A7A0; }
 @media (max-width: 900px) { .book-grid { grid-template-columns: 1fr; gap: 40px; } }
-@media (max-width: 560px) { .form { grid-template-columns: 1fr 1fr; } .f.half { grid-column: 1 / -1; } .f.third { grid-column: span 1; } .f.third:first-of-type { grid-column: 1 / -1; } .form .btn { justify-self: stretch; } }
+@media (max-width: 560px) { .form { grid-template-columns: 1fr 1fr; } .f.half { grid-column: 1 / -1; } .f.third { grid-column: span 1; } .form > .f:nth-child(6) { grid-column: 1 / -1; } .form .btn { justify-self: stretch; } }
 
 /* ---------- footer: back out into the night ---------- */
 .ftr { background: var(--night); border-top: 1px solid var(--hair); padding-block: 72px 56px; font-size: 15px; }
