@@ -12,7 +12,9 @@
   // frames live in sprite atlases: 8 frames per webp (4 x 2), 16 requests per clip (GitHub Pages 503s on bursts of tiny files).
   // Atlases are fetched as compressed blobs and decoded off the main thread (createImageBitmap) only within ±2 atlases
   // of the playhead, so scrubbing never waits on a big decode and memory stays bounded.
-  const PER = 8, COLS = 4, NA = Math.ceil(N / PER), FW = { d: 1920, m: 608 }, FH = 1080, WIN = 2;
+  const PER = 8, COLS = 4, NA = Math.ceil(N / PER), FW = { d: 1920, m: 608 }, FH = 1080, CUT = false, layers = stills;
+  // decode ahead: phones keep the whole clip decoded (small atlases); desktop +-4 atlases (a 7680x2160 bitmap is 66 MB)
+  const WIN = () => (kind === "m" ? NA : 4);
   const blobs = { d: { k1: [], k2: [] }, m: { k1: [], k2: [] } };
   const bmps = { d: { k1: [], k2: [] }, m: { k1: [], k2: [] } };
   const pad = (n) => String(n).padStart(3, "0");
@@ -48,7 +50,7 @@
     ldN.textContent = pad(p); ldBar.style.width = p + "%";
     if (p >= 100 && p2kind !== kind) {
       p2kind = kind; loader.classList.add("done");
-      (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(() => phase2(), { timeout: 1200 });
+      (window.requestIdleCallback || ((fn) => setTimeout(fn, 200)))(() => { phase2(); preloadLoops(); }, { timeout: 1200 });
     }
   }
   function phase1() {
@@ -68,9 +70,9 @@
   let head = { c: "k1", f: 1 };
   function want() {
     const keep = new Set(), ac = ((head.f - 1) / PER) | 0;
-    for (let a = ac - WIN; a <= ac + WIN; a++) if (a >= 0 && a < NA) keep.add(head.c + a);
-    if (head.c === "k2" && ac <= WIN) keep.add("k1" + (NA - 1)); // k2 starts where k1 ended
-    if (head.c === "k1" && ac >= NA - 1 - WIN) keep.add("k2" + 0);
+    for (let a = ac - WIN(); a <= ac + WIN(); a++) if (a >= 0 && a < NA) keep.add(head.c + a);
+    if (head.c === "k2" && ac <= WIN()) keep.add("k1" + (NA - 1)); // k2 starts where k1 ended
+    if (head.c === "k1" && ac >= NA - 1 - WIN()) keep.add("k2" + 0);
     for (const c of ["k1", "k2"]) for (let a = 0; a < NA; a++) {
       const B = bmps[kind][c];
       if (keep.has(c + a)) {
@@ -96,6 +98,80 @@
     });
     placeBox();
   }
+
+  // ---------- living hold loops (2026-12-19): the scene never freezes at a hold ----------
+  // film/loop/v<k>-<d|m>.mp4 is drawn on a canvas over the hold still
+  // (KIVI has no cut-outs: plain mp4, CUT = false, one canvas inside each still).
+  // The loop's first frame is the frame the scrub arrives on, so the still -> video crossfade shows no jump.
+  // The 4K still and cut-out stay underneath as poster/fallback (no WebGL, video error, reduced motion).
+  const VS = "attribute vec2 p;varying vec2 uv;void main(){uv=vec2((p.x+1.)*.5,(1.-p.y)*.25);gl_Position=vec4(p,0.,1.);}";
+  const FS = "precision mediump float;uniform sampler2D t;varying vec2 uv;void main(){vec3 c=texture2D(t,uv).rgb;float a=texture2D(t,uv+vec2(0.,.5)).r;gl_FragColor=vec4(c*a,a);}";
+  function glInit(cnv) {
+    const gl = cnv.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl) return null;
+    const sh = (ty, src) => { const o = gl.createShader(ty); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b));
+    gl.clearColor(0, 0, 0, 0);
+    return gl;
+  }
+  const loops = layers.map((l, i) => {
+    const b = document.createElement("canvas"), c = document.createElement("canvas");
+    b.className = "lv lvb"; c.className = "lv lvc";
+    l.appendChild(b);
+    return { k: i + 1, l, b, c, bx: b.getContext("2d", { alpha: false }), gl: CUT ? undefined : null, v: null, src: "", t: -1, frames: 0 };
+  });
+  function loopSrc(o) {
+    const src = `film/loop/v${o.k}-${kind}.mp4`;
+    if (o.src === src) return;
+    if (!o.v) {
+      const v = (o.v = document.createElement("video"));
+      v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+      v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
+      v.addEventListener("error", () => (o.bad = true));
+    }
+    o.src = src; o.v.src = src; o.t = -1; o.l.classList.remove("live"); o.v.load();
+  }
+  function paint(o) {
+    const v = o.v, w = v.videoWidth, h = CUT ? v.videoHeight / 2 : v.videoHeight;
+    if (!w) return;
+    if (o.b.width !== w || o.b.height !== h) { o.b.width = o.c.width = w; o.b.height = o.c.height = h; }
+    o.bx.drawImage(v, 0, 0, w, h, 0, 0, w, h);
+    if (o.gl === undefined) o.gl = glInit(o.c);
+    if (o.gl) {
+      const gl = o.gl; gl.viewport(0, 0, w, h); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else if (CUT) return;
+    o.frames++;
+    if (!o.l.classList.contains("live")) o.l.classList.add("live");
+  }
+  let playing = 0;
+  function tickLoops(on) {
+    loops.forEach((o) => {
+      if (o.k === on) {
+        clearTimeout(o.off);
+        loopSrc(o);
+        if (o.bad) return;
+        if (playing !== on) { playing = on; try { o.v.currentTime = 0; } catch (e) {} o.t = -1; }
+        if (o.v.paused && o.v.readyState >= 2) o.v.play().catch(() => {});
+        if (o.v.readyState >= 2 && o.v.currentTime !== o.t) { o.t = o.v.currentTime; paint(o); }
+      } else {
+        if (o.v && !o.v.paused) o.v.pause();
+        // off: drop the live canvases once the layer has faded, so the next entry starts from the still again
+        if (o.l.classList.contains("live") && !o.off) o.off = setTimeout(() => { o.off = 0; if (playing !== o.k) o.l.classList.remove("live"); }, 500);
+      }
+    });
+    if (!on) playing = 0;
+  }
+  // every loop loads once the first clip is in (they are small)
+  function preloadLoops() { loops.forEach((o) => loopSrc(o)); }
 
   // ---------- the picture box: 16:9 cover (desktop) or 9:16 cover (phone); stills and frames share it ----------
   let vw = 0, vh = 0, dpr = 1, box = { x: 0, y: 0, w: 1, h: 1 }, lastKey = "";
@@ -181,7 +257,7 @@
   }
 
   // ---------- one rAF loop ----------
-  let sy = -1, shownHold = -1, running = false;
+  let sy = -1, shownHold = -1, running = false, lastT = 0;
   // ---------- the steam reveal at hold 3: a growing radial mask plus a lifting blur, driven per frame ----------
   const steamEl = root.querySelector(".stxt.steam"), reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let steamRaf = 0;
@@ -213,6 +289,7 @@
     if (cur.hold) { c = cur.hold === 3 ? "k2" : "k1"; f = cur.hold === 1 ? 1 : N; setHold(cur.hold); }
     else { c = CL[cur.clip - 1]; f = 1 + Math.round(ss(cur.p) * (N - 1)); setHold(0); }
     draw(c, f);
+    tickLoops(cur.hold);
     railFill.style.height = (clamp(y / total) * 100).toFixed(2) + "%";
     chrome(y);
   }
@@ -220,13 +297,16 @@
     if (!running) return;
     const target = window.scrollY - top0;
     if (sy < 0) sy = target;
-    sy += (target - sy) * 0.22;
+    // time-based glide: the playhead eases toward the scroll target at the same speed at any frame rate,
+    // so a wheel notch becomes a short glide through the frames, never a jump
+    const now = performance.now(), dt = Math.min(64, now - (lastT || now)); lastT = now;
+    sy += (target - sy) * (1 - Math.exp(-dt / 120));
     if (Math.abs(target - sy) < 0.5) sy = target;
     render(sy);
     requestAnimationFrame(frame);
   }
   function start() { if (running || html.dataset.motion === "off") return; running = true; sy = -1; requestAnimationFrame(frame); }
-  function stop() { running = false; }
+  function stop() { running = false; lastT = 0; loops.forEach((o) => o.v && o.v.pause()); playing = 0; }
   new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) start(); else { stop(); chrome(clamp(window.scrollY - top0, 0, total)); } }), { rootMargin: "200px 0px" }).observe(root);
 
   function init() {
@@ -249,6 +329,6 @@
   if (document.readyState === "complete") go(); else window.addEventListener("load", go);
   document.addEventListener("motionchange", () => { if (html.dataset.motion === "off") stop(); else { init(); start(); } });
   // test hook (read-only): where each hold and clip sits, for screenshots
-  window.KIVI_FILM = { holds: () => [1, 2, 3].map((k) => ({ k, s: top0 + holdStart(k), len: holdPx })), clipPx: () => clipPx, drawn: () => drawn, kind: () => kind, loaded: () => p2kind === kind && blobs[kind].k2.filter(Boolean).length === NA, stillReady: (k) => k === 1 || stills[k - 1].dataset.ready === "1" };
+  window.KIVI_FILM = { segs: () => [1, 2, 3].map((k) => ({ t: "hold", k, s: top0 + holdStart(k), len: holdPx })), loops: () => loops.map((o) => ({ k: o.k, src: o.src, live: o.l.classList.contains("live"), t: o.v ? +o.v.currentTime.toFixed(2) : -1, paused: o.v ? o.v.paused : true, frames: o.frames })), holds: () => [1, 2, 3].map((k) => ({ k, s: top0 + holdStart(k), len: holdPx })), clipPx: () => clipPx, drawn: () => drawn, kind: () => kind, loaded: () => p2kind === kind && blobs[kind].k2.filter(Boolean).length === NA, stillReady: (k) => k === 1 || stills[k - 1].dataset.ready === "1" };
   init();
 })();

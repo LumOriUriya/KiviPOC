@@ -101,9 +101,12 @@ select.lang option { color: var(--ivory); background: var(--night); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--chrome); --g: max(var(--gut), calc((100vw - var(--max)) / 2)); --b: 10vh; }
 .vis, .frames { position: absolute; inset: 0; width: 100%; height: 100%; }
 .frames { display: block; }
-.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .2s ease-out; pointer-events: none; }
+.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .3s ease-out; pointer-events: none; }
 .still img { width: 100%; height: 100%; object-fit: cover; }
 .still.on { opacity: 1; }
+/* living hold loop: a canvas over the 4K still plays the hold's looping video (the still stays as poster/fallback) */
+.still .lv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s ease-out; }
+.still.live .lv { opacity: 1; }
 /* a local gradient of the chrome colour on the text side only (bottom, inline-start); the subject side keeps full photo colour */
 .veil { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 60%; height: 78%; pointer-events: none; transition: opacity .3s var(--ease);
   background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%);
