@@ -128,13 +128,15 @@
     return { k: i + 1, l, b, c, bx: b.getContext("2d", { alpha: false }), gl: CUT ? undefined : null, v: null, src: "", t: -1, frames: 0 };
   });
   function loopSrc(o) {
-    const src = `film/loop/v${o.k}-${kind}.mp4?v=r3`;
+    // hold 1 (the hero) plays the whole film as one continuous video: snowy door → into the cedar room → steam on the stones, looping back
+    const src = o.k === 1 ? `film/loop/hero-${kind}.mp4?v=1` : `film/loop/v${o.k}-${kind}.mp4?v=r3`;
     if (o.src === src) return;
     if (!o.v) {
       const v = (o.v = document.createElement("video"));
       v.muted = true; v.defaultMuted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
       v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("aria-hidden", "true");
       v.addEventListener("error", () => (o.bad = true));
+      if (o.k === 1) { v.dataset.hero = "1"; (window.HERO_VIDEOS = window.HERO_VIDEOS || []).push(v); }
     }
     o.src = src; o.v.src = src; o.t = -1; o.l.classList.remove("live"); o.v.load();
   }
