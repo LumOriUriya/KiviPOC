@@ -128,7 +128,7 @@
     return { k: i + 1, l, b, c, bx: b.getContext("2d", { alpha: false }), gl: CUT ? undefined : null, v: null, src: "", t: -1, frames: 0 };
   });
   function loopSrc(o) {
-    const src = `film/loop/v${o.k}-${kind}.mp4`;
+    const src = `film/loop/v${o.k}-${kind}.mp4?v=r3`;
     if (o.src === src) return;
     if (!o.v) {
       const v = (o.v = document.createElement("video"));
