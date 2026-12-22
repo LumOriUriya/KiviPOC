@@ -95,49 +95,38 @@ select.lang option { color: var(--ivory); background: var(--night); }
   html[dir="rtl"] select.lang { padding-inline: 10px 24px; }
 }
 
-/* ---------- film ---------- */
-.film { position: relative; height: 420vh; background: var(--chrome); }
-@media (max-aspect-ratio: 1/1) { .film { height: 360vh; } }
-.stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; background: var(--chrome); --g: max(var(--gut), calc((100vw - var(--max)) / 2)); --b: 10vh; }
-.vis, .frames { position: absolute; inset: 0; width: 100%; height: 100%; }
-.frames { display: block; }
-.still { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .3s ease-out; pointer-events: none; }
-.still img { width: 100%; height: 100%; object-fit: cover; }
-.still.on { opacity: 1; }
-/* living hold loop: a canvas over the 4K still plays the hold's looping video (the still stays as poster/fallback) */
-.still .lv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s ease-out; }
-.still.live .lv { opacity: 1; }
+/* ---------- film (2026-12-22): plain looping videos in a normal sequence of full-screen sections ---------- */
+/* the page chrome is night blue at the door and cedar inside (app.js sets it as each chapter comes into view) */
+@property --chrome { syntax: "<color>"; inherits: true; initial-value: #0E1622; }
+html { transition: --chrome .8s var(--ease); }
+.film { position: relative; background: var(--chrome); --g: max(var(--gut), calc((100vw - var(--max)) / 2)); --b: 10vh; }
+.ch { position: relative; height: 100vh; height: 100svh; min-height: 520px; overflow: hidden; background: var(--chrome); }
+.ch video, .ch .still, .ch .still img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ch .still { display: none; }
+html[data-motion="off"] .hold video { display: none; }
+html[data-motion="off"] .hold .still { display: block; }
+.hold[data-k="3"] video, .hold[data-k="3"] .still img { object-position: 62% 50%; }
 /* a local gradient of the chrome colour on the text side only (bottom, inline-start); the subject side keeps full photo colour */
-.veil { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 60%; height: 78%; pointer-events: none; transition: opacity .3s var(--ease);
+.veil { position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 60%; height: 78%; pointer-events: none;
   background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%);
   -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); }
 html[dir="rtl"] .veil { background: linear-gradient(to left, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
-.stage.moving .veil { opacity: 0; }
+.ch-t { position: absolute; inset-inline-start: var(--g); bottom: var(--b); width: min(34vw, 580px); color: var(--ivory); z-index: 1; }
+.ch-t .cap { margin-top: 18px; font-size: 17px; line-height: 1.5; max-width: 36ch; color: var(--snow); }
+.hold-cta { margin-top: 26px; }
 /* hold 3: the pour and the stones fill the right of the photo, so the text stays on the left in every language (the image never mirrors) */
 @media (min-aspect-ratio: 1/1) {
-  html[dir="rtl"] .stxt[data-k="3"] { inset-inline-start: auto; inset-inline-end: var(--g); }
-  html[dir="rtl"] .stage[data-hold="3"] .veil { inset-inline-start: auto; inset-inline-end: 0; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
-  html[dir="rtl"][data-motion="off"] .seq li:nth-child(3) .seq-t { inset-inline-start: auto; inset-inline-end: max(var(--gut), calc((100vw - var(--max)) / 2)); }
-  html[dir="rtl"][data-motion="off"] .seq li:nth-child(3)::after { inset-inline-start: auto; inset-inline-end: 0; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
+  html[dir="rtl"] .hold[data-k="3"] .ch-t { inset-inline-start: auto; inset-inline-end: var(--g); }
+  html[dir="rtl"] .hold[data-k="3"] .veil { inset-inline-start: auto; inset-inline-end: 0; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
 }
-.texts { position: absolute; inset: 0; pointer-events: none; }
-.stxt { position: absolute; inset-inline-start: var(--g); bottom: calc(var(--b) + 78px); width: min(34vw, 580px); opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s; color: var(--ivory); }
-.stxt.on { opacity: 1; transform: none; visibility: visible; transition: opacity .3s var(--ease), transform .3s var(--ease); }
-.stxt .cap { margin-top: 18px; font-size: 17px; line-height: 1.5; max-width: 36ch; color: var(--snow); }
-/* hold 3: the headline arrives through steam, a soft growing radial mask plus a lifting blur, not a fade */
-.stxt.steam, .stxt.steam.on { opacity: 1; transform: none; }
-.stxt.steam { --st: 0%; --sb: 10px; filter: blur(var(--sb));
+/* hold 3: the headline arrives through steam, a soft growing radial mask plus a lifting blur (app.js runs it once on arrival) */
+.ch-t.steam { --st: 0%; --sb: 10px; filter: blur(var(--sb));
   -webkit-mask-image: radial-gradient(farthest-side at 14% 78%, #000 calc(var(--st) - 45%), transparent var(--st)), radial-gradient(farthest-side at 58% 30%, #000 calc(var(--st) - 85%), transparent calc(var(--st) - 25%)), radial-gradient(farthest-side at 92% 92%, #000 calc(var(--st) - 105%), transparent calc(var(--st) - 40%));
-  mask-image: radial-gradient(farthest-side at 14% 78%, #000 calc(var(--st) - 45%), transparent var(--st)), radial-gradient(farthest-side at 58% 30%, #000 calc(var(--st) - 85%), transparent calc(var(--st) - 25%)), radial-gradient(farthest-side at 92% 92%, #000 calc(var(--st) - 105%), transparent calc(var(--st) - 40%));
-  transition: visibility 0s .3s; }
-.stxt.steam.on { transition: none; } /* film.js drives --st and --sb frame by frame (Chrome does not repaint a mask from a transitioned custom property) */
-@media (prefers-reduced-motion: reduce) {
-  .stxt.steam, .stxt.steam.on { transition: none; filter: none; -webkit-mask-image: none; mask-image: none; }
-}
-.hold-cta { position: absolute; inset-inline-start: var(--g); bottom: var(--b); opacity: 0; transform: translateY(8px); visibility: hidden; transition: opacity .3s var(--ease), transform .3s var(--ease), visibility 0s .3s, background-color .2s var(--ease); }
-.hold-cta.on { opacity: 1; transform: none; visibility: visible; transition: opacity .3s var(--ease), transform .3s var(--ease), background-color .2s var(--ease); }
-/* stage indicator */
-.dots { position: absolute; inset-inline-end: max(14px, calc((100vw - var(--max)) / 2 - 30px)); top: 50%; transform: translateY(-50%); height: 30vh; width: 24px; }
+  mask-image: radial-gradient(farthest-side at 14% 78%, #000 calc(var(--st) - 45%), transparent var(--st)), radial-gradient(farthest-side at 58% 30%, #000 calc(var(--st) - 85%), transparent calc(var(--st) - 25%)), radial-gradient(farthest-side at 92% 92%, #000 calc(var(--st) - 105%), transparent calc(var(--st) - 40%)); }
+html[data-motion="off"] .ch-t.steam { filter: none; -webkit-mask-image: none; mask-image: none; }
+/* stage indicator: a thin rail on the inline-end edge, fixed while the film is on screen, with 3 dots that jump to each hold */
+.dots { position: fixed; z-index: 5; inset-inline-end: max(14px, calc((100vw - var(--max)) / 2 - 30px)); top: 50%; transform: translateY(-50%); height: 30vh; width: 24px; opacity: 0; visibility: hidden; transition: opacity .3s var(--ease), visibility 0s .3s; }
+.dots.on { opacity: 1; visibility: visible; transition: opacity .3s var(--ease); }
 .rail { position: absolute; inset-inline-start: 11.5px; top: 12px; bottom: 12px; width: 1px; background: rgba(243, 237, 227, .35); }
 .rail i { position: absolute; inset: 0 0 auto; height: 0; background: var(--ember); }
 .dots ol { position: absolute; inset: 0; }
@@ -146,43 +135,12 @@ html[dir="rtl"] .veil { background: linear-gradient(to left, color-mix(in srgb, 
 .dots button::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--night); border: 1px solid var(--ivory); transition: background-color .2s var(--ease), transform .2s var(--ease); }
 .dots button[aria-current="step"]::after { background: var(--ember); border-color: var(--ember); transform: scale(1.2); }
 .dots button:hover::after { border-color: var(--ember); }
-/* loader: a 0-100 counter over the hero still while the first clip loads */
-.loader { position: absolute; inset-inline: var(--g); bottom: 3vh; display: flex; align-items: center; gap: 14px; color: var(--ivory); font-size: 14px; font-variant-numeric: tabular-nums; transition: opacity .5s var(--ease); direction: ltr; }
-html[dir="rtl"] .loader { direction: rtl; }
-.loader.done { opacity: 0; }
-.ld-n { background: rgba(14, 22, 34, .8); padding: 0 6px; border-radius: 3px; }
-.ld-line { flex: 1; height: 1px; background: rgba(243, 237, 227, .3); position: relative; }
-.ld-line i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--ember); transition: width .15s linear; }
-html[dir="rtl"] .ld-line i { inset: 0 0 0 auto; }
 @media (max-aspect-ratio: 1/1) {
-  .stage { --b: max(6vh, 44px); }
-  .veil, html[dir="rtl"] .veil { width: 100%; height: 46%; background: linear-gradient(to top, color-mix(in srgb, var(--chrome) 90%, transparent) 0%, color-mix(in srgb, var(--chrome) 80%, transparent) 55%, transparent 100%); -webkit-mask-image: none; mask-image: none; }
-  .stxt { inset-inline: var(--gut) 52px; width: auto; bottom: calc(var(--b) + 70px); }
-  .stxt .cap { margin-top: 12px; font-size: 16px; }
-  .hold-cta { inset-inline-start: var(--gut); }
+  .film { --b: max(7vh, 48px); }
+  .veil, html[dir="rtl"] .veil { width: 100%; height: 48%; background: linear-gradient(to top, color-mix(in srgb, var(--chrome) 90%, transparent) 0%, color-mix(in srgb, var(--chrome) 80%, transparent) 55%, transparent 100%); -webkit-mask-image: none; mask-image: none; }
+  .ch-t { inset-inline: var(--gut) 52px; width: auto; }
+  .ch-t .cap { margin-top: 12px; font-size: 16px; }
   .dots { inset-inline-end: 6px; height: 24vh; top: 42%; }
-  .loader { bottom: 16px; }
-}
-/* the three stages as text: screen readers only while the film runs; the visible sequence when motion is off */
-.seq { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.seq figure { display: none; }
-.seq-cta { display: none; }
-html[data-motion="off"] .film { height: auto; background: var(--night); }
-html[data-motion="off"] .stage { display: none; }
-html[data-motion="off"] .seq { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; }
-html[data-motion="off"] .seq figure { display: block; }
-html[data-motion="off"] .seq li { position: relative; }
-html[data-motion="off"] .seq li:nth-child(2), html[data-motion="off"] .seq li:nth-child(3) { --chrome: var(--cedar); }
-html[data-motion="off"] .seq img { width: 100%; height: 100vh; object-fit: cover; }
-html[data-motion="off"] .seq li:nth-child(3) img { object-position: 62% 50%; }
-html[data-motion="off"] .seq-t { position: absolute; inset-inline-start: max(var(--gut), calc((100vw - var(--max)) / 2)); bottom: 10vh; width: min(46vw, 760px); color: var(--ivory); z-index: 1; }
-html[data-motion="off"] .seq-cta { display: inline-flex; margin-top: 26px; }
-html[data-motion="off"] .seq li::after { content: ""; position: absolute; inset-block-end: 0; inset-inline-start: 0; width: 60%; height: 78%; background: linear-gradient(to right, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); -webkit-mask-image: linear-gradient(to top, #000 50%, transparent 100%); mask-image: linear-gradient(to top, #000 50%, transparent 100%); }
-html[data-motion="off"][dir="rtl"] .seq li::after { background: linear-gradient(to left, color-mix(in srgb, var(--chrome) 86%, transparent) 0%, color-mix(in srgb, var(--chrome) 76%, transparent) 55%, color-mix(in srgb, var(--chrome) 40%, transparent) 78%, transparent 100%); }
-html[data-motion="off"] .seq .cap { margin-top: 16px; font-size: 17px; color: var(--snow); }
-@media (max-aspect-ratio: 1/1) {
-  html[data-motion="off"] .seq-t { inset-inline: var(--gut); width: auto; bottom: 7vh; }
-  html[data-motion="off"] .seq li::after, html[data-motion="off"][dir="rtl"] .seq li::after { width: 100%; height: 48%; background: linear-gradient(to top, color-mix(in srgb, var(--chrome) 90%, transparent), color-mix(in srgb, var(--chrome) 80%, transparent) 55%, transparent); -webkit-mask-image: none; mask-image: none; }
 }
 
 /* ---------- calm sections ---------- */

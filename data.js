@@ -55,8 +55,3 @@ window.SESSIONS = [
     duration: { en: "Valid for 12 months", he: "בתוקף ל־12 חודשים", ru: "Действует 12 месяцев", ar: "صالحة لمدة 12 شهرًا" } },
 ];
 
-// Scroll film: hold 1 (s1), clip k1, hold 2 (s2), clip k2, hold 3 (s3). 121 frames per clip (24 fps, 5 s).
-// Frames live in sprite atlases of 8 (4 x 2): film/d = 1920x1080 per frame, film/m = 608x1080 (9:16 crop on the focal points).
-// The clip frames were warped in tools/assets.py so that each clip's last frame lines up with its 4K still.
-// hold: share of the viewport height each hold lasts.
-window.FILM = { frames: 121, hold: { d: 0.26, m: 0.24 } };  // short holds: most of the scroll is moving footage; the holds loop live video

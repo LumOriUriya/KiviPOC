@@ -19,7 +19,7 @@
   function sync() {
     const off = html.dataset.motion === "off";
     if (off && !btn) {
-      const fig = document.querySelector("#seq li figure") || document.querySelector("#seq li");
+      const fig = document.querySelector("#ch1");
       const mb = document.getElementById("motionBtn");
       if (!fig || !mb) return;
       btn = document.createElement("button");

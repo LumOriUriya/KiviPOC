@@ -17,11 +17,8 @@
 
   // ---------- motion switch (persisted; defaults to off under prefers-reduced-motion) ----------
   const mb = $("motionBtn");
-  const seqCta = document.querySelector(".seq-cta");
   function motionUi() {
     mb.textContent = t(html.dataset.motion === "off" ? "motionOn" : "motionOff");
-    // the text copy of the film is screen-reader only while the film runs: its link stays out of the tab order then
-    if (html.dataset.motion === "off") seqCta.removeAttribute("tabindex"); else seqCta.tabIndex = -1;
   }
   mb.onclick = () => {
     html.dataset.motion = html.dataset.motion === "off" ? "on" : "off";
@@ -29,6 +26,55 @@
     motionUi(); hdrState(); document.dispatchEvent(new Event("motionchange"));
   };
   motionUi();
+
+  // ---------- the film chapters (plain videos, vid.js plays them): stage rail, chrome colour, steam headline ----------
+  (function () {
+    const dots = $("dots"), railFill = $("railFill"), holds = [...film.querySelectorAll(".hold")];
+    const ol = dots.querySelector("ol");
+    ol.innerHTML = holds.map((h) => { const k = h.dataset.k; return `<li><button type="button" data-k="${k}" aria-label="${esc(t("stageN", { n: k, t: t("s" + k) }))}"></button></li>`; }).join("");
+    const btns = [...ol.querySelectorAll("button")];
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    // each dot sits on the rail where its chapter's middle sits in the film; the rail fills with the scroll through the film
+    function place() {
+      const H = film.offsetHeight, h = ol.clientHeight - 24;
+      btns.forEach((b, i) => (b.parentNode.style.top = 12 + ((holds[i].offsetTop + holds[i].offsetHeight / 2) / H) * h + "px"));
+    }
+    function fill() {
+      const r = film.getBoundingClientRect();
+      railFill.style.height = (clamp((innerHeight / 2 - r.top) / r.height) * 100).toFixed(1) + "%";
+    }
+    place(); fill();
+    addEventListener("resize", place); addEventListener("scroll", fill, { passive: true });
+    ol.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      $("ch" + b.dataset.k).scrollIntoView({ behavior: html.dataset.motion === "off" ? "auto" : "smooth", block: "start" });
+    });
+    new IntersectionObserver((es) => es.forEach((e) => dots.classList.toggle("on", e.isIntersecting)), { rootMargin: "-45% 0px -45% 0px" }).observe(film);
+    // the steam reveal: a growing radial mask plus a lifting blur, once each time hold 3 arrives
+    const steamEl = film.querySelector(".ch-t.steam");
+    let raf = 0;
+    function steam() {
+      cancelAnimationFrame(raf);
+      const set = (st, sb) => { steamEl.style.setProperty("--st", st + "%"); steamEl.style.setProperty("--sb", sb + "px"); };
+      if (html.dataset.motion === "off") { set(180, 0); return; }
+      const t0 = performance.now(), D = 2600, ease = (x) => 1 - Math.pow(1 - x, 2);
+      (function tick(now) {
+        const x = clamp((now - t0) / D);
+        set(+(ease(x) * 180).toFixed(1), +(10 * (1 - ease(clamp((now - t0) / 2000)))).toFixed(2));
+        if (x < 1) raf = requestAnimationFrame(tick);
+      })(t0);
+    }
+    const NIGHT = "#0E1622", CEDAR = "#2A1A10";
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const k = e.target.dataset.k;
+      btns.forEach((b) => (b.dataset.k === k ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current")));
+      html.style.setProperty("--chrome", k === "1" ? NIGHT : CEDAR);
+      if (k === "3") steam();
+    }), { rootMargin: "-40% 0px -40% 0px" });
+    holds.forEach((h) => io.observe(h));
+    // above the film (top of page) the chrome is night; after it, it stays cedar
+  })();
 
   // ---------- sessions ----------
   const money = new Intl.NumberFormat(I.locale, { style: "currency", currency: "ILS", maximumFractionDigits: 0 });

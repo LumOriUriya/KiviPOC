@@ -28,11 +28,18 @@
       document.head.appendChild(k);
     })();
   </script>
-  <link rel="preload" as="image" href="img/s1-1920.webp" imagesrcset="img/s1-1920.webp 1920w, img/s1-3840.webp 3840w" imagesizes="max(100vw, 177.78vh)" media="(min-aspect-ratio: 1/1)" fetchpriority="high" />
-  <link rel="preload" as="image" href="img/s1-m720.webp" imagesrcset="img/s1-m720.webp 720w, img/s1-m1215.webp 1215w" imagesizes="max(100vw, 56.25vh)" media="(max-aspect-ratio: 1/1)" fetchpriority="high" />
+  <link rel="preload" as="image" href="video/hero-d.webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high" />
+  <link rel="preload" as="image" href="video/hero-m.webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high" />
+  <script>
+    // every video gets the poster for its framing (phone 9:16 or desktop 16:9); motion off: the hero never autoplays
+    window.VPOSTER = function (v) {
+      v.poster = matchMedia("(max-aspect-ratio: 1/1)").matches ? v.dataset.pm : v.dataset.pd;
+      if (document.documentElement.dataset.motion === "off" && v.autoplay) { v.autoplay = false; v.removeAttribute("autoplay"); v.preload = "none"; }
+    };
+  </script>
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="fonts/fonts.css?v=20261218c" />
-  <link rel="stylesheet" href="styles.css?v=20261220hero" />
+  <link rel="stylesheet" href="styles.css?v=20261222v" />
 </head>
 <body>
   <a class="skip" href="#main" data-t="skip">Skip to content</a>
@@ -56,41 +63,39 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <!-- THE FILM: one continuous arrival, scrubbed by scroll -->
+    <!-- THE FILM (2026-12-22): one continuous arrival as plain looping videos in a normal sequence of sections:
+         the snowy door, walking in, the cedar room, the push to the stove, water on the stones -->
     <section class="film" id="film" aria-labelledby="h1">
-      <div class="stage" id="stage">
-        <div class="vis" aria-hidden="true">
-          <canvas class="frames" id="frames"></canvas>
-          <picture class="still on" data-k="1">
-            <source media="(max-aspect-ratio: 1/1)" srcset="img/s1-m720.webp 720w, img/s1-m1215.webp 1215w" sizes="max(100vw, 56.25vh)" />
-            <img src="img/s1-1920.webp" srcset="img/s1-1920.webp 1920w, img/s1-3840.webp 3840w" sizes="max(100vw, 177.78vh)" alt="" fetchpriority="high" decoding="async" width="3840" height="2160" />
-          </picture>
-          <picture class="still" data-k="2"><img alt="" decoding="async" width="3840" height="2160" /></picture>
-          <picture class="still" data-k="3"><img alt="" decoding="async" width="3840" height="2160" /></picture>
-          <div class="veil" id="veil"></div>
-          <div class="texts">
-            <div class="stxt on" data-k="1"><p class="disp" data-t="s1"></p><p class="cap" data-t="c1"></p></div>
-            <div class="stxt" data-k="2"><p class="disp" data-t="s2"></p><p class="cap" data-t="c2"></p></div>
-            <div class="stxt steam" data-k="3"><p class="disp" data-t="s3"></p><p class="cap" data-t="c3"></p></div>
-          </div>
-          <div class="loader" id="loader"><span class="ld-n" id="ldN">000</span><span class="ld-line"><i id="ldBar"></i></span></div>
-        </div>
-        <a class="btn btn-ember hold-cta on" id="holdCta" href="#book" data-t="cta">Book a session</a>
-        <nav class="dots" id="dots" data-ta="aria-label:stagesNav" aria-label="Film stages">
-          <span class="rail"><i id="railFill"></i></span>
-          <ol></ol>
-        </nav>
+      <nav class="dots" id="dots" data-ta="aria-label:stagesNav" aria-label="Film stages">
+        <span class="rail"><i id="railFill"></i></span>
+        <ol></ol>
+      </nav>
+      <div class="ch hold" id="ch1" data-k="1">
+        <video class="pv" data-hero="1" muted loop playsinline autoplay preload="auto" aria-hidden="true" width="1600" height="900" data-pd="video/hero-d.webp" data-pm="video/hero-m.webp"><source media="(max-aspect-ratio: 1/1)" src="video/hero-m.mp4" type="video/mp4" /><source src="video/hero-d.mp4" type="video/mp4" /></video>
+        <script>VPOSTER(document.currentScript.previousElementSibling)</script>
+        <picture class="still"><source media="(max-aspect-ratio: 1/1)" srcset="img/s1-m720.webp 720w, img/s1-m1215.webp 1215w" sizes="100vw" /><img src="img/s1-1920.webp" srcset="img/s1-1920.webp 1920w, img/s1-3840.webp 3840w" sizes="100vw" data-ta="alt:a1" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture>
+        <div class="veil"></div>
+        <div class="ch-t"><h1 class="disp" id="h1" data-t="s1"></h1><p class="cap" data-t="c1"></p>
+          <a class="btn btn-ember hold-cta" href="#book" data-t="cta">Book a session</a></div>
       </div>
-
-      <!-- the same three stages as text (screen readers; and the visible sequence when motion is off) -->
-      <ol class="seq" id="seq">
-        <li data-k="1"><figure><picture><source media="(max-aspect-ratio: 1/1)" srcset="img/s1-m720.webp 720w, img/s1-m1215.webp 1215w" sizes="100vw" /><img src="img/s1-1920.webp" srcset="img/s1-1920.webp 1920w, img/s1-3840.webp 3840w" sizes="100vw" data-ta="alt:a1" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture></figure>
-          <div class="seq-t"><h1 class="disp" id="h1" data-t="s1"></h1><p class="cap" data-t="c1"></p><a class="btn btn-ember seq-cta" href="#book" data-t="cta"></a></div></li>
-        <li data-k="2"><figure><picture><source media="(max-aspect-ratio: 1/1)" srcset="img/s2-m720.webp 720w, img/s2-m1215.webp 1215w" sizes="100vw" /><img src="img/s2-1920.webp" srcset="img/s2-1920.webp 1920w, img/s2-3840.webp 3840w" sizes="100vw" data-ta="alt:a2" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture></figure>
-          <div class="seq-t"><h2 class="disp" data-t="s2"></h2><p class="cap" data-t="c2"></p></div></li>
-        <li data-k="3"><figure><picture><source media="(max-aspect-ratio: 1/1)" srcset="img/s3-m720.webp 720w, img/s3-m1215.webp 1215w" sizes="100vw" /><img src="img/s3-1920.webp" srcset="img/s3-1920.webp 1920w, img/s3-3840.webp 3840w" sizes="100vw" data-ta="alt:a3" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture></figure>
-          <div class="seq-t"><h2 class="disp" data-t="s3"></h2><p class="cap" data-t="c3"></p></div></li>
-      </ol>
+      <div class="ch clip" aria-hidden="true">
+        <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/clip1-d.webp" data-pm="video/clip1-m.webp"><source media="(max-aspect-ratio: 1/1)" src="video/clip1-m.mp4" type="video/mp4" /><source src="video/clip1-d.mp4" type="video/mp4" /></video>
+      </div>
+      <div class="ch hold" id="ch2" data-k="2">
+        <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/hold2-d.webp" data-pm="video/hold2-m.webp"><source media="(max-aspect-ratio: 1/1)" src="video/hold2-m.mp4" type="video/mp4" /><source src="video/hold2-d.mp4" type="video/mp4" /></video>
+        <picture class="still"><source media="(max-aspect-ratio: 1/1)" srcset="img/s2-m720.webp 720w, img/s2-m1215.webp 1215w" sizes="100vw" /><img src="img/s2-1920.webp" srcset="img/s2-1920.webp 1920w, img/s2-3840.webp 3840w" sizes="100vw" data-ta="alt:a2" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture>
+        <div class="veil"></div>
+        <div class="ch-t"><h2 class="disp" data-t="s2"></h2><p class="cap" data-t="c2"></p></div>
+      </div>
+      <div class="ch clip" aria-hidden="true">
+        <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/clip2-d.webp" data-pm="video/clip2-m.webp"><source media="(max-aspect-ratio: 1/1)" src="video/clip2-m.mp4" type="video/mp4" /><source src="video/clip2-d.mp4" type="video/mp4" /></video>
+      </div>
+      <div class="ch hold" id="ch3" data-k="3">
+        <video class="pv" muted loop playsinline preload="none" aria-hidden="true" width="1600" height="900" data-pd="video/hold3-d.webp" data-pm="video/hold3-m.webp"><source media="(max-aspect-ratio: 1/1)" src="video/hold3-m.mp4" type="video/mp4" /><source src="video/hold3-d.mp4" type="video/mp4" /></video>
+        <picture class="still"><source media="(max-aspect-ratio: 1/1)" srcset="img/s3-m720.webp 720w, img/s3-m1215.webp 1215w" sizes="100vw" /><img src="img/s3-1920.webp" srcset="img/s3-1920.webp 1920w, img/s3-3840.webp 3840w" sizes="100vw" data-ta="alt:a3" alt="" loading="lazy" decoding="async" width="3840" height="2160" /></picture>
+        <div class="veil"></div>
+        <div class="ch-t steam"><h2 class="disp" data-t="s3"></h2><p class="cap" data-t="c3"></p></div>
+      </div>
     </section>
 
     <!-- RITUALS: a real sequence, numbered, with a thin timeline to scale -->
@@ -242,10 +247,10 @@
     </div>
   </dialog>
 
-  <script src="data.js?v=20261218c"></script>
+  <script src="data.js?v=20261222v"></script>
   <script src="i18n.js?v=20261218c"></script>
-  <script src="app.js?v=20261218c"></script>
-  <script src="film.js?v=20261220hero"></script>
-  <script src="heroplay.js?v=1"></script>
+  <script src="app.js?v=20261222v"></script>
+  <script src="vid.js?v=1"></script>
+  <script src="heroplay.js?v=2"></script>
 </body>
 </html>
